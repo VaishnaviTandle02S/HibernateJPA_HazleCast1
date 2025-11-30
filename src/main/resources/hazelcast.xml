@@ -2,12 +2,10 @@
 <hazelcast xmlns="http://www.hazelcast.com/schema/config"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://www.hazelcast.com/schema/config
-                               http://www.hazelcast.com/schema/config/hazelcast-config-5.3.xsd">
+           http://www.hazelcast.com/schema/config/hazelcast-config-5.3.xsd">
 
-    <!-- Cluster Name -->
-    <cluster-name>hibernate-cache</cluster-name>
+    <cluster-name>employee-cluster</cluster-name>
 
-    <!-- Network configuration -->
     <network>
         <port auto-increment="true">5701</port>
         <join>
@@ -15,12 +13,9 @@
         </join>
     </network>
 
-    <!-- Default cache map -->
-    <map name="default">
+    <map name="hibernate*">
         <backup-count>1</backup-count>
-        <eviction size="2000" max-size-policy="PER_NODE" eviction-policy="LRU"/>
-        <!-- Optional TTL -->
-        <!-- <time-to-live-seconds>3600</time-to-live-seconds> -->
+        <eviction size="1000" max-size-policy="PER_NODE" eviction-policy="LRU"/>
     </map>
 
 </hazelcast>

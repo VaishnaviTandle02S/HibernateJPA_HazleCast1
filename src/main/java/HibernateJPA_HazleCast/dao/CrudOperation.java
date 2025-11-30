@@ -2,9 +2,9 @@ package HibernateJPA_HazleCast.dao;
 
 import HibernateJPA_HazleCast.DB.DBConnection;
 import HibernateJPA_HazleCast.entity.Employee;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityTransaction;
 
+import javax.persistence.EntityManager;
+import javax.persistence.EntityTransaction;
 import java.util.List;
 import java.util.Scanner;
 
@@ -14,17 +14,16 @@ public class CrudOperation implements Crud {
 
     @Override
     public void insert() {
-
         EntityManager em = DBConnection.getEntryManagerFactory().createEntityManager();
         EntityTransaction t = em.getTransaction();
-        t.begin();
 
+        t.begin();
         System.out.println("Enter number of employees to insert: ");
         int count = sc.nextInt();
 
-        for(int i=0;i<count;i++){
+        for (int i = 0; i < count; i++) {
             System.out.println("Enter Employee Id:");
-            int id = sc.nextInt();
+            Integer id = sc.nextInt();
             sc.nextLine();
 
             System.out.println("Enter Name:");
@@ -37,78 +36,122 @@ public class CrudOperation implements Crud {
             System.out.println("Enter Dept:");
             String dept = sc.nextLine();
 
-            em.persist(new Employee(id,name,phone,dept));
+            em.persist(new Employee(id, name, phone, dept));
         }
 
         t.commit();
         em.close();
-        System.out.println(" Employees Inserted Successfully!");
+        System.out.println("Employees Inserted Successfully!");
     }
-
-
 
     @Override
     public void fetchById() {
 
-        EntityManager em = DBConnection.getEntryManagerFactory().createEntityManager();
-
-        System.out.println("Enter Employee Id to fetch:");
+        System.out.print("Enter Employee Id to fetch: ");
         int id = sc.nextInt();
 
-        Employee e = em.find(Employee.class,id);
+        // ----------- 1st EntityManager -----------
+        EntityManager em = DBConnection.getEntryManagerFactory().createEntityManager();
 
-        if(e != null){
-            System.out.println("\n------ Employee Details ------");
-            System.out.println("ID    : "+e.getEmployeeId());
-            System.out.println("Name  : "+e.getEmployeeName());
-            System.out.println("Phone : "+e.getEmployeePhoneNo());
-            System.out.println("Dept  : "+e.getEmployeeDept());
-            System.out.println("------------------------------");
-        }else{
-            System.out.println(" Employee Not Found!");
+        // First call → Loads from DB → stored in first-level cache (+ 2nd level if enabled)
+        Employee emp1 = em.find(Employee.class, id);
+
+        if (emp1 == null) {
+            em.close();
+            System.out.println("Employee Not Found!");
+            return;
+        }
+        // Print Output Only Once
+        System.out.println("\n------ Employee Details (From DB) ------");
+        System.out.println("ID   : " + emp1.getEmployeeId());
+        System.out.println("Name : " + emp1.getEmployeeName());
+        System.out.println("Phone: " + emp1.getEmployeePhoneNo());
+        System.out.println("Dept : " + emp1.getEmployeeDept());
+        System.out.println("------------------------------------------------");
+
+//---------------------***************----------------------------------------------------
+        // Second call within same EM → Should fetch from 1st level cache (NO DB hit)
+        Employee emp3=em.find(Employee.class, id);
+
+        if (emp3 == null) {
+            em.close();
+            System.out.println("Employee Not Found!");
+            return;
+        }
+        // Print Output Only Once
+        System.out.println("\n------ Employee Details (from 1st level cache) ------");
+        System.out.println("ID   : " + emp3.getEmployeeId());
+        System.out.println("Name : " + emp3.getEmployeeName());
+        System.out.println("Phone: " + emp3.getEmployeePhoneNo());
+        System.out.println("Dept : " + emp3.getEmployeeDept());
+        System.out.println("------------------------------------------------");
+
+//     ---------------------------------******************-------------------------------------------
+
+
+        // Closing EM → first level cache is cleared, But second level cache remains (Hazelcast)
+
+
+        System.out.print("Enter Employee Id to fetch: ");
+        int kid = sc.nextInt();
+
+        // ----------- 2nd EntityManager -----------
+        EntityManager em2 = DBConnection.getEntryManagerFactory().createEntityManager();
+
+        // Here hit should come from 2nd level Hazelcast cache, not DB (if configured correctly)
+        Employee emp2 = em2.find(Employee.class, kid);
+
+        if (emp2 == null) {
+            em.close();
+            System.out.println("Employee Not Found!");
+            return;
         }
 
-        em.close();
-    }
+//        // Here hit should come from 2nd level Hazelcast cache, not DB (if configured correctly)
 
+        // Print Output Only Once
+        System.out.println("\n------ Employee Details (From 2nd level Cache) ------");
+        System.out.println("ID   : " + emp2.getEmployeeId());
+        System.out.println("Name : " + emp2.getEmployeeName());
+        System.out.println("Phone: " + emp2.getEmployeePhoneNo());
+        System.out.println("Dept : " + emp2.getEmployeeDept());
+        System.out.println("------------------------------------------------");
+    }
 
 
     @Override
     public void fetchAll() {
-
         EntityManager em = DBConnection.getEntryManagerFactory().createEntityManager();
 
         List<Employee> list = em.createQuery("FROM Employee", Employee.class).getResultList();
 
-        if(list.isEmpty()){
-            System.out.println(" No Employees Found!");
-        }else{
+        if (list.isEmpty()) {
+            System.out.println("No Employees Found!");
+        } else {
             System.out.println("\n===== Employee List =====");
-            list.forEach(e ->
-                    System.out.println("ID: "+e.getEmployeeId()+" | Name: "+e.getEmployeeName()+
-                            " | Phone: "+e.getEmployeePhoneNo()+" | Dept: "+e.getEmployeeDept()));
+            list.forEach(e -> System.out.println("ID: " + e.getEmployeeId()
+                    + " | Name: " + e.getEmployeeName()
+                    + " | Phone: " + e.getEmployeePhoneNo()
+                    + " | Dept: " + e.getEmployeeDept()));
             System.out.println("=========================");
         }
 
         em.close();
     }
 
-
-
     @Override
     public void update() {
-
         EntityManager em = DBConnection.getEntryManagerFactory().createEntityManager();
         EntityTransaction t = em.getTransaction();
-        t.begin();
 
+        t.begin();
         System.out.println("Enter Employee Id to Update:");
-        int id = sc.nextInt();
+        Integer uid = sc.nextInt();
         sc.nextLine();
 
-        Employee e = em.find(Employee.class,id);
+        Employee e = em.find(Employee.class, uid);
 
-        if(e != null){
+        if (e != null) {
             System.out.println("Enter New Name:");
             e.setEmployeeName(sc.nextLine());
 
@@ -121,39 +164,36 @@ public class CrudOperation implements Crud {
 
             em.merge(e);
             t.commit();
-            System.out.println(" Employee Updated Successfully!");
-
-        }else{
-            System.out.println(" Employee Not Found!");
-            t.rollback();
+            System.out.println("Employee Updated Successfully!");
+        } else {
+            System.out.println("Employee Not Found!");
+            // t.rollback();
         }
 
         em.close();
     }
 
-
-
     @Override
     public void remove() {
-
         EntityManager em = DBConnection.getEntryManagerFactory().createEntityManager();
         EntityTransaction t = em.getTransaction();
+
         t.begin();
-
         System.out.println("Enter Employee Id to Delete:");
-        int id = sc.nextInt();
+        Integer rid = sc.nextInt();
 
-        Employee e = em.find(Employee.class,id);
+        Employee e = em.find(Employee.class, rid);
 
-        if(e != null){
+        if (e != null) {
             em.remove(e);
             t.commit();
-            System.out.println(" Employee Deleted Successfully!");
-        }else{
-            System.out.println(" Employee Not Found!");
-            t.rollback();
+            System.out.println("Employee Deleted Successfully!");
+        } else {
+            System.out.println("Employee Not Found!");
+            // t.rollback();
         }
 
         em.close();
     }
 }
+

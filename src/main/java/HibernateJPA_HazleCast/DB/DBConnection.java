@@ -1,16 +1,18 @@
 package HibernateJPA_HazleCast.DB;
 
-import jakarta.persistence.EntityManagerFactory;
-import jakarta.persistence.Persistence;
+import javax.persistence.EntityManagerFactory;
+import javax.persistence.Persistence;
 
 public class DBConnection {
-    public static EntityManagerFactory getEntryManagerFactory(){
 
-//        EntityManagerFactory emf = Persistence.createEntityManagerFactory("myPersistenceUnit");
-//        EntityManager em = emf.createEntityManager();
-//        EntityTransaction t = em.getTransaction();
+    private static EntityManagerFactory emf;
 
-        EntityManagerFactory emf= Persistence.createEntityManagerFactory("myPersistenceUnit");
+    // Singleton - only one EMF object created for entire application
+    public static EntityManagerFactory getEntryManagerFactory() {
+
+        if (emf == null) {
+            emf = Persistence.createEntityManagerFactory("myPersistenceUnit");
+        }
         return emf;
     }
 }

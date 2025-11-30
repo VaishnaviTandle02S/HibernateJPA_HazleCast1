@@ -1,16 +1,14 @@
 package HibernateJPA_HazleCast.entity;
 
-import jakarta.persistence.*;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 
+import javax.persistence.*;
+
 @Entity
-@Cacheable
-// Enables 2nd level cache
-@Cache(
-        usage = CacheConcurrencyStrategy.READ_WRITE,
-        region = "hibernate") // Must match <map name="hibernate"> in hazelcast.xml
-@Table(name = "Employee")
+@Cacheable // Enables 2nd level cache
+@Cache(usage = CacheConcurrencyStrategy.READ_WRITE) // Must match <map name="hibernate"> in hazelcast.xml
+@Table(name = "employee")
 public class Employee {
 
     @Id
@@ -27,7 +25,8 @@ public class Employee {
     private String employeeDept;
 
     // Default constructor required by JPA/Hibernate
-    public Employee() {}
+    public Employee() {
+    }
 
     public Employee(Integer employeeId, String employeeName, Long employeePhoneNo, String employeeDept) {
         this.employeeId = employeeId;
